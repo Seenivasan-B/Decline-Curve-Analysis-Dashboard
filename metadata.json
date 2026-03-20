@@ -1,0 +1,5 @@
+{
+  "name": "Well Production Decline Dashboard",
+  "description": "Interactive dashboard to analyze well production data and fit Arps decline curve models (Exponential, Hyperbolic, Harmonic).",
+  "requestFramePermissions": []
+}
