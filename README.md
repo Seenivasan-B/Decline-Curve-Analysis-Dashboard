@@ -8,7 +8,7 @@ The most common models used in DCA are the Arps decline equations, which are cat
 
 1. **Exponential Decline (b = 0):** The fractional decline rate is constant over time. This is typically observed in boundary-dominated flow in conventional reservoirs (e.g., strong water drive or highly permeable reservoirs).
 2. **Harmonic Decline (b = 1):** The decline rate is directly proportional to the production rate. This is often seen in reservoirs with gravity drainage.
-3. **Hyperbolic Decline (0 < b < 1, or sometimes b > 1 for unconventional):** The decline rate slows down over time. This is the most common decline type, especially for unconventional shale wells, tight gas, and reservoirs with solution gas drive.
+3. **Hyperbolic Decline (0 < b < 1):** The decline rate slows down over time. This is common for conventional reservoirs with solution gas drive.
 
 ## How This Application Helps
 This interactive dashboard simplifies the process of decline curve analysis. Instead of relying on complex spreadsheets or clunky legacy software, users can instantly visualize their production data, apply different Arps models, and see the forecast update in real-time. The application provides immediate feedback on key parameters like Initial Rate (qi), Initial Decline Rate (Di), and the b-factor, allowing for rapid sensitivity analysis and scenario planning.

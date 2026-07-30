@@ -39,12 +39,20 @@ export default function Dashboard() {
 
   // Fetch or set data when a new well is selected
   useEffect(() => {
-    setParams(selectedWell.recommendedParams);
-    setDeclineType(selectedWell.recommendedType);
-
     if (selectedWell.data) {
       // Custom uploaded dataset already has data in memory
       setCurrentData(selectedWell.data);
+      // For custom data, we should also auto-fit initially to give a good starting point
+      if (selectedWell.id.startsWith('custom-')) {
+        const fit = autoFitArps(selectedWell.data, selectedWell.recommendedType);
+        setParams(fit.params);
+        setDeclineType(fit.type);
+      } else {
+        // If it's a predefined dataset that somehow has data already, run autofit
+        const fit = autoFitArps(selectedWell.data, selectedWell.recommendedType);
+        setParams(fit.params);
+        setDeclineType(fit.type);
+      }
     } else {
       // Predefined dataset needs to be fetched from public/data
       fetch(`/data/${selectedWell.id}.csv`)
@@ -60,6 +68,12 @@ export default function Dashboard() {
                 actual: row.actual !== '' && row.actual !== null && row.actual !== undefined ? Number(row.actual) : null
               })).filter(d => !isNaN(d.month));
               setCurrentData(parsed);
+              
+              // Run the auto-fit algorithm on load so the preliminary results 
+              // perfectly match what happens when the user clicks "Auto-Fit"
+              const fit = autoFitArps(parsed, selectedWell.recommendedType);
+              setParams(fit.params);
+              setDeclineType(fit.type);
             }
           });
         })
@@ -444,16 +458,30 @@ export default function Dashboard() {
                       className="w-full bg-gray-50 dark:bg-[#0a0a0a] border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-colors"
                     >
                       <option value="exponential">Exponential (b=0)</option>
-                      <option value="hyperbolic">Hyperbolic (0&lt;b&lt;1 or b&gt;1)</option>
+                      <option value="hyperbolic">Hyperbolic (0&lt;b&lt;1)</option>
                       <option value="harmonic">Harmonic (b=1)</option>
                     </select>
                   </div>
 
                   {/* Initial Rate (qi) */}
                   <div>
-                    <div className="flex justify-between mb-1">
+                    <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Initial Rate (qi)</label>
-                      <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">{params.qi} bbl/d</span>
+                      <div className="flex items-center text-xs text-emerald-600 dark:text-emerald-400 font-mono">
+                        <input
+                          type="number"
+                          min="10" max="10000" step="10"
+                          value={params.qi === 0 ? '' : params.qi}
+                          onChange={(e) => {
+                            if (e.target.value === '') { setParams({...params, qi: 0}); return; }
+                            let val = parseFloat(e.target.value);
+                            if (!isNaN(val)) setParams({...params, qi: Math.min(10000, val)});
+                          }}
+                          onBlur={() => setParams({...params, qi: Math.max(10, params.qi)})}
+                          className="w-20 bg-transparent text-right outline-none border-b border-gray-200 dark:border-gray-700 hover:border-emerald-400 focus:border-emerald-500 mr-1 px-1 transition-colors"
+                        />
+                        <span>bbl/d</span>
+                      </div>
                     </div>
                     <input 
                       type="range" 
@@ -466,9 +494,23 @@ export default function Dashboard() {
 
                   {/* Initial Decline (Di) */}
                   <div>
-                    <div className="flex justify-between mb-1">
+                    <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Initial Decline (Di)</label>
-                      <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">{params.Di.toFixed(3)} /mo</span>
+                      <div className="flex items-center text-xs text-emerald-600 dark:text-emerald-400 font-mono">
+                        <input
+                          type="number"
+                          min="0.01" max="0.8" step="0.01"
+                          value={params.Di === 0 ? '' : Number(params.Di).toString()}
+                          onChange={(e) => {
+                            if (e.target.value === '') { setParams({...params, Di: 0}); return; }
+                            let val = parseFloat(e.target.value);
+                            if (!isNaN(val)) setParams({...params, Di: Math.min(0.8, val)});
+                          }}
+                          onBlur={() => setParams({...params, Di: Math.max(0.01, params.Di)})}
+                          className="w-20 bg-transparent text-right outline-none border-b border-gray-200 dark:border-gray-700 hover:border-emerald-400 focus:border-emerald-500 mr-1 px-1 transition-colors"
+                        />
+                        <span>/mo</span>
+                      </div>
                     </div>
                     <input 
                       type="range" 
@@ -481,13 +523,26 @@ export default function Dashboard() {
 
                   {/* b-factor */}
                   <div className={declineType !== 'hyperbolic' ? 'opacity-50 pointer-events-none' : ''}>
-                    <div className="flex justify-between mb-1">
+                    <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">b-factor</label>
-                      <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono">{params.b.toFixed(2)}</span>
+                      <div className="flex items-center text-xs text-emerald-600 dark:text-emerald-400 font-mono">
+                        <input
+                          type="number"
+                          min="0.01" max="1.0" step="0.01"
+                          value={params.b === 0 ? '' : Number(params.b).toString()}
+                          onChange={(e) => {
+                            if (e.target.value === '') { setParams({...params, b: 0}); return; }
+                            let val = parseFloat(e.target.value);
+                            if (!isNaN(val)) setParams({...params, b: Math.min(1.0, val)});
+                          }}
+                          onBlur={() => setParams({...params, b: Math.max(0.01, params.b)})}
+                          className="w-20 bg-transparent text-right outline-none border-b border-gray-200 dark:border-gray-700 hover:border-emerald-400 focus:border-emerald-500 px-1 transition-colors"
+                        />
+                      </div>
                     </div>
                     <input 
                       type="range" 
-                      min="0.01" max="2.0" step="0.01"
+                      min="0.01" max="1.0" step="0.01"
                       value={params.b}
                       onChange={(e) => setParams({...params, b: parseFloat(e.target.value)})}
                       className="w-full accent-emerald-500"
@@ -517,24 +572,12 @@ export default function Dashboard() {
                     <p className="text-lg font-semibold text-gray-900 dark:text-white font-mono">{(eur / 1000).toFixed(1)}k <span className="text-xs text-gray-500 font-sans">bbl</span></p>
                   </div>
                 </div>
-
-                <div className="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-xl p-4 flex items-center space-x-4 shadow-sm dark:shadow-none transition-colors">
-                  <div className="p-3 bg-red-100 dark:bg-red-500/10 rounded-lg">
-                    <TrendingDown className="w-5 h-5 text-red-600 dark:text-red-500" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Forecast Error</p>
-                    <p className="text-lg font-semibold text-gray-900 dark:text-white font-mono">
-                      {Math.abs(currentRate - forecastCurrentRate).toFixed(0)} <span className="text-xs text-gray-500 font-sans">bbl/d</span>
-                    </p>
-                  </div>
-                </div>
               </div>
             </div>
 
             {/* Main Chart Area */}
             <div className="lg:col-span-3">
-              <div className="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-xl p-6 h-[750px] lg:h-[800px] flex flex-col shadow-sm dark:shadow-none transition-colors">
+              <div className="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-xl p-6 h-full min-h-[500px] flex flex-col shadow-sm dark:shadow-none transition-colors">
                 
                 <div className="flex justify-between items-center mb-6">
                   <div>
@@ -676,8 +719,8 @@ export default function Dashboard() {
                     </div>
                     <div className="border border-gray-200 dark:border-gray-700 p-4 rounded-xl">
                       <h4 className="font-bold text-gray-900 dark:text-white mb-1">Hyperbolic</h4>
-                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono mb-2">0 &lt; b &lt; 1 (or b &gt; 1)</p>
-                      <p className="text-xs">Decline rate slows over time. Very common for unconventional shale wells (often b &gt; 1).</p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono mb-2">0 &lt; b &lt; 1</p>
+                      <p className="text-xs">Decline rate slows over time. Common for conventional reservoirs with solution gas drive.</p>
                     </div>
                     <div className="border border-gray-200 dark:border-gray-700 p-4 rounded-xl">
                       <h4 className="font-bold text-gray-900 dark:text-white mb-1">Harmonic</h4>

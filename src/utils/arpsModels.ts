@@ -48,7 +48,7 @@ export function autoFitArps(
 
   // Determine the range of b-values to test based on the fixedDeclineType
   let bStart = 0.0;
-  let bEnd = 2.0;
+  let bEnd = 1.0;
   let bStep = 0.05;
 
   if (fixedDeclineType === 'exponential') {
@@ -60,9 +60,9 @@ export function autoFitArps(
   } else if (fixedDeclineType === 'hyperbolic') {
     // For hyperbolic, we typically exclude exactly 0 and 1, but for a grid search 
     // it's fine to just let it search the whole range and we'll force the type later.
-    // To be strict, we could start at 0.05 and skip 1.0, but 0.01 to 2.0 is standard.
+    // To be strict, we could start at 0.05 and skip 1.0, but 0.01 to 1.0 is standard.
     bStart = 0.05;
-    bEnd = 2.0;
+    bEnd = 1.0;
   }
 
   // Grid search over typical Di and b ranges
